@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4f6c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TSM Daily Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4f6c'/%3E%3Cpath d='M14 44l10-12 8 7 12-16 6 5' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#eef2f6;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --brand:#0b4f6c;--brand2:#12738f;--ok:#15803d;--bad:#b91c1c;--warn:#b45309;
+  --r:14px;--sh:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.06);
+  --chip:#f1f5f9;--sticky:#fff;--hover:#f8fafc;--grid:#f1f5f9;
+  --subcard:#f8fafc;--iconbg:#e0f2fe;--iconink:#0369a1;
+}
+body.dark{
+  --bg:#0b1120;--card:#111827;--ink:#f1f5f9;--muted:#94a3b8;--line:#1f2937;
+  --brand:#6366f1;--brand2:#818cf8;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;
+  --sh:0 4px 20px rgba(0,0,0,.35);
+  --chip:#1e293b;--sticky:#111827;--hover:#1e293b;--grid:#1f2937;
+  --subcard:#161f30;--iconbg:#1e293b;--iconink:#818cf8;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;transition:background .2s,color .2s;
+  padding-bottom:calc(68px + env(safe-area-inset-bottom));}
+button,input,select,textarea{font:inherit;color:inherit}
+/* Left align all selects & options */
+select, select option, .fld select, .fld option, .ms-btn, .ms-pop label {
+  text-align: left !important;
+  text-align-last: left !important;
+  direction: ltr;
+}
+
+/* topbar */
+#topbar{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;
+  padding-top:calc(10px + env(safe-area-inset-top));box-shadow:0 2px 10px rgba(11,79,108,.25)}
+#topbar h1{font-size:15px;margin:0;font-weight:800;letter-spacing:.2px;flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;
+  padding:7px 10px;cursor:pointer;font-size:15px;line-height:1;min-width:36px}
+#topbar button:active{transform:scale(.94)}
+
+/* nav */
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:flex;background:var(--card);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -4px 18px rgba(15,23,42,.07)}
+#nav button{flex:1;border:0;background:none;padding:9px 2px 8px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;
+  color:var(--muted);font-weight:600}
+#nav button .ic{font-size:18px;line-height:1}
+#nav button.on{color:var(--brand)}
+
+/* main */
+main{padding:12px;max-width:1400px;margin:0 auto}
+.page-head{margin:2px 2px 10px;display:flex;align-items:baseline;gap:8px}
+.page-head h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.3px}
+.page-head .pgs{font-size:11.5px;color:var(--muted);font-weight:600}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .sub{font-weight:500;color:var(--muted);font-size:11.5px}
+
+/* filters */
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;justify-items:stretch}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left}
+.fld label{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;text-align:left}
+.fld select,.fld input,.fld textarea{width:100%;padding:8px 10px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);outline:none;color:var(--ink);text-align:left}
+.fld select:focus,.fld input:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(18,115,143,.12)}
+
+.ms{position:relative}
+.ms-btn{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);text-align:left;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:6px;color:var(--ink)}
+.ms-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-btn .caret{color:var(--muted);font-size:10px}
+.ms-pop{position:absolute;z-index:80;top:calc(100% + 4px);left:0;right:0;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--sh);max-height:280px;overflow:auto;padding:6px;display:none}
+.ms.open .ms-pop{display:block}
+.ms-pop .search{width:100%;padding:7px 9px;border:1px solid var(--line);
+  border-radius:9px;margin-bottom:6px;background:var(--card);color:var(--ink)}
+.ms-pop label{display:flex;align-items:center;gap:8px;padding:6px 7px;
+  border-radius:8px;cursor:pointer;font-size:13px;justify-content:flex-start}
+.ms-pop label:hover{background:var(--chip)}
+.ms-pop .all{font-weight:700;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border-radius:12px;padding:12px;box-shadow:var(--sh);border-left:4px solid var(--brand2)}
+.kpi .l{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:19px;font-weight:800;margin-top:3px;letter-spacing:-.5px}
+.kpi .d{font-size:11px;color:var(--muted);margin-top:2px}
+.kpi.ok{border-left-color:var(--ok)}
+.kpi.bad{border-left-color:var(--bad)}
+
+/* tables */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid var(--line)}
+table.grid{border-collapse:collapse;width:100%;font-size:12.5px;min-width:720px}
+table.grid th{background:var(--chip);font-size:10px;text-transform:uppercase;
+  letter-spacing:.4px;color:var(--muted);padding:9px 10px;text-align:right;
+  border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+table.grid th:first-child,table.grid td:first-child{text-align:left}
+table.grid td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+table.grid tbody tr:hover{background:var(--hover)}
+table.grid .sticky{position:sticky;left:0;background:var(--sticky);z-index:2;
+  box-shadow:2px 0 0 var(--grid);text-align:left}
+table.grid tbody tr:hover .sticky{background:var(--hover)}
+table.grid tfoot td{background:var(--chip);font-weight:800;border-top:2px solid var(--line)}
+table.grid tfoot .sticky{background:var(--chip)}
+.ent{display:flex;flex-direction:column;line-height:1.25}
+.ent small{color:var(--muted);font-size:10.5px;font-weight:500}
+.num{font-variant-numeric:tabular-nums}
+.good{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.muted{color:var(--muted)}
+
+/* charts */
+.chartbox{position:relative;height:260px}
+.charts2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:820px){.charts2{grid-template-columns:1fr 1fr}}
+
+/* buttons */
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:9px}
+.btn.xs{padding:4px 9px;font-size:11px;border-radius:8px}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.danger-soft{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.btn.sync{background:#6366f1;color:#fff}
+.btn.coffee{background:#f59e0b;color:#fff;width:100%;padding:13px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+
+/* form */
+.form-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.form-grid{grid-template-columns:1fr 1fr}}
+.chk{display:flex;align-items:center;gap:10px;padding:11px 12px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--brand)}
+.chk span{font-weight:600;font-size:13px}
+
+/* tabs */
+.seg{display:flex;gap:6px;background:var(--chip);border-radius:11px;padding:4px;
+  overflow-x:auto;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:8px 14px;border-radius:8px;
+  font-weight:700;font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));
+  transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:11px 18px;
+  border-radius:11px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;
+  transition:.25s;z-index:200;max-width:90vw;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:#b91c1c}
+#toast.ok{background:#15803d}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:300;
+  display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
+.modal{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:460px;
+  max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.4);border:1px solid var(--line)}
+.modal h3{margin:0 0 14px;font-size:16px}
+.modal .form-grid{grid-template-columns:1fr}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+.empty{text-align:center;padding:36px 16px;color:var(--muted);font-size:13px}
+.empty .ic{font-size:34px;display:block;margin-bottom:8px;opacity:.5}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;
+  font-weight:700;background:#e0f2fe;color:#0369a1}
+.badge.g{background:#dcfce7;color:#15803d}
+.badge.r{background:#fee2e2;color:#b91c1c}
+hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;font-size:12.5px}
+pre.code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px;font-size:11px;
+  line-height:1.5;overflow:auto;max-height:320px;white-space:pre;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* ---------- Data & Sync / About screenshot layout ---------- */
+.sync-section{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px;
+  box-shadow:var(--sh);border:1px solid var(--line)}
+.sync-section h3{font-size:15px;font-weight:800;margin:0 0 14px;letter-spacing:-.2px}
+.sync-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--grid);flex-wrap:wrap}
+.sync-row:last-child{border-bottom:0;padding-bottom:0}
+.sync-row:first-of-type{padding-top:0}
+.sync-ic{width:38px;height:38px;border-radius:11px;background:var(--iconbg);color:var(--iconink);
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.sync-ic.green{background:rgba(34,197,94,.15);color:#22c55e}
+.sync-ic.red{background:rgba(239,68,68,.15);color:#ef4444}
+.sync-info{flex:1;min-width:170px}
+.sync-info b{display:block;font-size:13.5px;font-weight:700}
+.sync-info span{font-size:11.5px;color:var(--muted)}
+.sync-url-row{display:flex;gap:8px;margin-top:12px;width:100%}
+.sync-url-row input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--subcard);color:var(--ink);font-size:12.5px;text-align:left}
+.sync-url-row .btn{padding:10px 18px;border-radius:10px;font-weight:700}
+.export-btns{display:flex;gap:6px;flex-wrap:wrap}
+.export-btns .btn{padding:6px 12px;font-size:11.5px;border-radius:9px;font-weight:700}
+.btn-pill{background:var(--subcard);border:1px solid var(--line);color:var(--ink);
+  padding:7px 14px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
+.btn-pill:hover{background:var(--chip)}
+
+/* UPI modal */
+.upi-presets{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.upi-presets button{flex:1;min-width:64px;padding:9px 6px;border:1px solid var(--line);
+  background:var(--subcard);color:var(--ink);border-radius:10px;font-weight:700;cursor:pointer;font-size:13px}
+.upi-presets button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.upi-qr-box{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#fff;border-radius:14px;padding:14px;margin:12px 0;border:1px solid var(--line)}
+.upi-qr-box img{width:190px;height:190px;display:block;border-radius:8px}
+.upi-qr-box small{margin-top:6px;color:#475569;font-size:11px}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>TSM Daily Tracker</h1>
+  <button id="btnTheme" title="Toggle theme">🌙</button>
+  <button id="btnSettings" title="Settings">⚙️</button>
+  <button id="btnRefresh" title="Refresh">⟳</button>
+</div>
+
+<main id="main"></main>
+
+<nav id="nav">
+  <button data-v="dashboard"><span class="ic">📊</span>Dashboard</button>
+  <button data-v="targets"><span class="ic">🎯</span>Targets</button>
+  <button data-v="entry"><span class="ic">➕</span>Entry</button>
+  <button data-v="data"><span class="ic">📋</span>Data</button>
+</nav>
+
+<div id="toast"></div>
+
+<!-- ==================== UPDATED APPS SCRIPT BACKEND ==================== -->
+<script type="text/plain" id="webscript">
+/** TSM Daily Tracker - Apps Script backend
+ *  1. Paste into Extensions > Apps Script
+ *  2. Run setup() once (creates sheets if missing)
+ *  3. Deploy > New deployment > Web app
+ *     Execute as: Me   |   Who has access: Anyone
+ *  4. Copy the /exec URL and paste it into the app (Settings > Connection)
+ */
+
+const HEADERS = {
+  M_Distributors: ['ID', 'Name', 'Mobile', 'Place', 'Active'],
+  M_DSE:          ['ID', 'Name', 'Mobile', 'Area', 'DistributorID', 'Active'],
+  M_Retailers:    ['ID', 'Name', 'Mobile', 'Place', 'DistributorID', 'DSEID', 'Remarks', 'Active'],
+  Data_Entry:     ['EntryID', 'Date', 'DistributorID', 'DSEID', 'RetailerID', 'FG', 'RMNP', 'TG', 'DOA', 'Remarks'],
+  Targets:        ['Month', 'Level', 'RefID', 'Target_TG', 'Target_FG', 'Target_RMNP', 'Target_MNP']
+};
+
+function doPost(e) {
+  try {
+    var body = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActive();
+    var data;
+    switch (body.action) {
+      case 'ping':              data = { pong: true }; break;
+      case 'bootstrap':         data = bootstrap_(ss); break;
+      case 'saveEntry':         data = saveEntry_(ss, body.record); break;
+      case 'deleteEntry':       data = deleteEntry_(ss, body.id); break;
+      case 'saveDistributor':   data = saveMaster_(ss, 'M_Distributors', body.record, 'D'); break;
+      case 'deleteDistributor': data = deleteMaster_(ss, 'M_Distributors', body.id); break;
+      case 'saveDSE':           data = saveMaster_(ss, 'M_DSE', body.record, 'S'); break;
+      case 'deleteDSE':         data = deleteMaster_(ss, 'M_DSE', body.id); break;
+      case 'saveRetailer':      data = saveMaster_(ss, 'M_Retailers', body.record, 'R'); break;
+      case 'deleteRetailer':    data = deleteMaster_(ss, 'M_Retailers', body.id); break;
+      case 'saveTarget':        data = saveTarget_(ss, body.record); break;
+      default: throw new Error('Unknown action: ' + body.action);
+    }
+    return out_({ ok: true, data: data });
+  } catch (err) {
+    return out_({ ok: false, error: String((err && err.message) || err) });
+  }
+}
+
+function doGet() {
+  return out_({ ok: true, data: { status: 'TSM Daily Tracker backend is live' } });
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function setup() {
+  const ss = SpreadsheetApp.getActive();
+  const names = Object.keys(HEADERS);
+  const log = [];
+  names.forEach(function (name) {
+    try {
+      let sh = ss.getSheetByName(name);
+      let created = false;
+      if (!sh) { sh = ss.insertSheet(name); created = true; }
+      const head = HEADERS[name];
+      sh.getRange(1, 1, 1, head.length).setValues([head])
+        .setFontWeight('bold').setBackground('#1F3A5F').setFontColor('#FFFFFF');
+      sh.setFrozenRows(1);
+      log.push((created ? 'Created' : 'Updated') + ': ' + name);
+    } catch (e) {
+      log.push('ERROR on ' + name + ': ' + e.message);
+    }
+  });
+  SpreadsheetApp.flush();
+  Logger.log('Setup complete\n' + log.join('\n'));
+}
+
+/* ---------- helpers ---------- */
+function ensure_(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    var head = HEADERS[name] || [];
+    if (head.length) sh.getRange(1, 1, 1, head.length).setValues([head]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function header_(sh) {
+  var last = sh.getLastColumn();
+  if (last < 1) return [];
+  return sh.getRange(1, 1, 1, last).getValues()[0].map(function (x) { return String(x).trim(); });
+}
+
+function findRow_(sh, keyName, value) {
+  var head = header_(sh);
+  var col = head.indexOf(keyName);
+  if (col < 0) return -1;
+  var last = sh.getLastRow();
+  if (last < 2) return -1;
+  var v = sh.getRange(2, col + 1, last - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][0]) === String(value)) return i + 2;
+  }
+  return -1;
+}
+
+function writeRow_(sh, row, head, rec) {
+  var arr = head.map(function (h) { return rec[h] !== undefined ? rec[h] : ''; });
+  sh.getRange(row, 1, 1, head.length).setValues([arr]);
+}
+
+function nextId_(sh, col, prefix) {
+  if (col < 1) return prefix + Date.now();
+  var last = sh.getLastRow();
+  var max = 0;
+  if (last > 1) {
+    var v = sh.getRange(2, col, last - 1, 1).getValues();
+    var re = new RegExp('^' + prefix + '(\\d+)$');
+    v.forEach(function (r) {
+      var m = String(r[0]).match(re);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+  }
+  return prefix + ('000' + (max + 1)).slice(-3);
+}
+
+function dateStr_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var s = String(v || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  var m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) return m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+  return s;
+}
+
+function monthStr_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM');
+  var s = String(v || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
+  return s;
+}
+
+function readRows_(ss, name, keys) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) return [];
+  var v = sh.getDataRange().getValues();
+  if (v.length < 2) return [];
+  var head = v[0].map(function (x) { return String(x).trim(); });
+  var idx = keys.map(function (k) { return head.indexOf(k); });
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    var r = v[i];
+    if (!r.join('')) continue;
+    var o = {};
+    keys.forEach(function (k, j) { o[k] = idx[j] >= 0 ? r[idx[j]] : ''; });
+    out.push(o);
+  }
+  return out;
+}
+
+/* ---------- bootstrap ---------- */
+function bootstrap_(ss) {
+  var entries = readRows_(ss, 'Data_Entry', HEADERS.Data_Entry).map(function (e) {
+    e.Date = dateStr_(e.Date);
+    return e;
+  });
+  var targets = readRows_(ss, 'Targets', HEADERS.Targets).map(function (t) {
+    t.Month = monthStr_(t.Month);
+    return t;
+  });
+  return {
+    distributors: readRows_(ss, 'M_Distributors', HEADERS.M_Distributors),
+    dse:          readRows_(ss, 'M_DSE', HEADERS.M_DSE),
+    retailers:    readRows_(ss, 'M_Retailers', HEADERS.M_Retailers),
+    targets:      targets,
+    entries:      entries
+  };
+}
+
+/* ---------- entries ---------- */
+function saveEntry_(ss, rec) {
+  var sh = ensure_(ss, 'Data_Entry');
+  var head = header_(sh);
+  var id = rec.EntryID || ('E' + Date.now());
+  rec.EntryID = id;
+  var row = findRow_(sh, 'EntryID', id);
+  if (row < 0) row = sh.getLastRow() + 1;
+  writeRow_(sh, row, head, rec);
+  return { EntryID: id };
+}
+
+function deleteEntry_(ss, id) {
+  var sh = ss.getSheetByName('Data_Entry');
+  if (!sh) return { deleted: 0 };
+  var row = findRow_(sh, 'EntryID', id);
+  if (row > 0) sh.deleteRow(row);
+  return { deleted: row > 0 ? 1 : 0 };
+}
+
+/* ---------- masters ---------- */
+function saveMaster_(ss, name, rec, prefix) {
+  var sh = ensure_(ss, name);
+  var head = header_(sh);
+  var id = rec.ID;
+  if (!id) id = nextId_(sh, head.indexOf('ID') + 1, prefix);
+  rec.ID = id;
+  var row = findRow_(sh, 'ID', id);
+  if (row < 0) row = sh.getLastRow() + 1;
+  writeRow_(sh, row, head, rec);
+  return rec;
+}
+
+function deleteMaster_(ss, name, id) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) return { deleted: 0 };
+  var row = findRow_(sh, 'ID', id);
+  if (row > 0) sh.deleteRow(row);
+  return { deleted: row > 0 ? 1 : 0 };
+}
+
+/* ---------- targets ---------- */
+function saveTarget_(ss, rec) {
+  var sh = ensure_(ss, 'Targets');
+  var head = header_(sh);
+  var v = sh.getDataRange().getValues();
+  var mCol = head.indexOf('Month');
+  var lCol = head.indexOf('Level');
+  var rCol = head.indexOf('RefID');
+  var row = -1;
+  for (var i = 1; i < v.length; i++) {
+    if (monthStr_(v[i][mCol]) === rec.Month &&
+        String(v[i][lCol]) === String(rec.Level) &&
+        String(v[i][rCol]) === String(rec.RefID)) { row = i + 1; break; }
+  }
+  if (row < 0) row = sh.getLastRow() + 1;
+  writeRow_(sh, row, head, rec);
+  return rec;
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* =====================================================================
+   TSM Daily Tracker - PWA front end
+   ===================================================================== */
+
+const APP = {
+  api: localStorage.getItem('sim.api') || '',
+  theme: localStorage.getItem('sim.theme') || 'light',
+  data: { distributors: [], dse: [], retailers: [], targets: [], entries: [] },
+  filters: { year: new Date().getFullYear(), months: [], dist: [], dse: [], ret: [] },
+  chartFilters: { year: new Date().getFullYear(), month: '', dist: '', dse: '' },
+  dataFilter: { from: '', to: '', dist: '', dse: '', ret: '', page: 0 },
+  view: 'dashboard',
+  dashLevel: 'DIST',
+  tLevel: 'TSM',
+  setTab: 'conn',
+  mTab: 'dist',
+  mPage: 0,
+  mSearch: '',
+  dataMasterTab: 'dist',
+  dataMasterPage: 0,
+  dataMasterSearch: '',
+  loaded: false,
+  loading: false,
+  online: navigator.onLine
+};
+
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH_FULL  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MNP_LAG = 2;
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const fmt = (n, d = 0) => num(n).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtPct = n => (n === null || n === undefined || !isFinite(n)) ? '—' : (n * 100).toFixed(1) + '%';
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const parseISO = s => new Date(s + 'T00:00:00');
+const shortDate = s => { const d = parseISO(s); return `${pad(d.getDate())} ${MONTH_NAMES[d.getMonth()]}`; };
+
+let toastT;
+function toast(msg, type = 'ok') {
+  const el = $('#toast');
+  el.textContent = msg; el.className = 'show ' + type;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+/* theme */
+function applyTheme(t) {
+  APP.theme = t === 'dark' ? 'dark' : 'light';
+  document.body.classList.toggle('dark', APP.theme === 'dark');
+  localStorage.setItem('sim.theme', APP.theme);
+  const btn = $('#btnTheme');
+  if (btn) btn.textContent = APP.theme === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() { applyTheme(APP.theme === 'dark' ? 'light' : 'dark'); render(); }
+function getCSS(name) { const v = getComputedStyle(document.body).getPropertyValue(name).trim(); return v || '#ccc'; }
+
+/* API */
+async function apiCall(action, payload = {}) {
+  if (!APP.api) throw new Error('Set the API URL in Settings first.');
+  const res = await fetch(APP.api, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, ...payload })
+  });
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); }
+  catch (e) { throw new Error('Bad server response: ' + text.slice(0, 160)); }
+  if (!json.ok) throw new Error(json.error || 'Request failed');
+  return json.data;
+}
+
+/* load */
+async function loadAll(silent = false) {
+  if (!APP.api) { render(); return; }
+  APP.loading = true;
+  if (!silent) render();
+  try {
+    const d = await apiCall('bootstrap');
+    APP.data = {
+      distributors: (d.distributors || []).map(x => ({ ...x, ID: String(x.ID), Active: x.Active || 'Y' })),
+      dse:          (d.dse          || []).map(x => ({ ...x, ID: String(x.ID), DistributorID: String(x.DistributorID), Active: x.Active || 'Y' })),
+      retailers:    (d.retailers    || []).map(x => ({ ...x, ID: String(x.ID), DSEID: String(x.DSEID), DistributorID: String(x.DistributorID), Active: x.Active || 'Y' })),
+      targets:      (d.targets      || []).map(x => ({ ...x, RefID: String(x.RefID), Month: String(x.Month).slice(0, 7) })),
+      entries:      (d.entries      || []).map(x => ({
+        ...x,
+        EntryID: String(x.EntryID),
+        DistributorID: String(x.DistributorID),
+        DSEID: String(x.DSEID),
+        RetailerID: String(x.RetailerID),
+        FG: num(x.FG), RMNP: num(x.RMNP),
+        TG: num(x.TG) || num(x.FG) + num(x.RMNP),
+        DOA: num(x.DOA)
+      }))
+    };
+    APP.loaded = true;
+    if (!silent) toast(`Loaded ${APP.data.entries.length} entries`);
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    APP.loading = false;
+    render();
+  }
+}
+
+/* filtering */
+function filtered() {
+  const f = APP.filters, y = String(f.year);
+  return APP.data.entries.filter(e => {
+    const d = e.Date || '';
+    if (d.slice(0, 4) !== y) return false;
+    if (f.months.length && !f.months.includes(d.slice(0, 7))) return false;
+    if (f.dist.length && !f.dist.includes(e.DistributorID)) return false;
+    if (f.dse.length  && !f.dse.includes(e.DSEID)) return false;
+    if (f.ret.length  && !f.ret.includes(e.RetailerID)) return false;
+    return true;
+  });
+}
+
+function chartFilteredRows() {
+  const cf = APP.chartFilters;
+  return APP.data.entries.filter(e => {
+    const d = e.Date || '';
+    if (cf.year && d.slice(0, 4) !== String(cf.year)) return false;
+    if (cf.month && d.slice(0, 7) !== cf.month) return false;
+    if (cf.dist && e.DistributorID !== cf.dist) return false;
+    if (cf.dse && e.DSEID !== cf.dse) return false;
+    return true;
+  });
+}
+
+function getPeriod() {
+  const y = APP.filters.year;
+  let months = APP.filters.months.length ? [...APP.filters.months] : [];
+  if (!months.length) for (let m = 1; m <= 12; m++) months.push(`${y}-${pad(m)}`);
+  months.sort();
+  const first = months[0], last = months[months.length - 1];
+  const lastDay = new Date(+last.slice(0, 4), +last.slice(5, 7), 0).getDate();
+  return { start: first + '-01', end: last + '-' + pad(lastDay), months };
+}
+
+function sumRows(rows) {
+  const t = { FG: 0, RMNP: 0, TG: 0, DOA: 0 };
+  rows.forEach(r => { for (const k in t) t[k] += num(r[k]); });
+  return t;
+}
+
+function aggByDate(rows) {
+  const m = new Map();
+  rows.forEach(r => {
+    const k = r.Date || '';
+    if (!m.has(k)) m.set(k, { Date: k, FG: 0, RMNP: 0, TG: 0, DOA: 0, Cnt: 0 });
+    const o = m.get(k);
+    o.FG += num(r.FG); o.RMNP += num(r.RMNP); o.TG += num(r.TG);
+    o.DOA += num(r.DOA); o.Cnt++;
+  });
+  return [...m.values()].sort((a, b) => a.Date.localeCompare(b.Date));
+}
+
+function computeUaoStats(entries, period) {
+  const byRet = new Map();
+  entries.forEach(e => {
+    const rid = e.RetailerID;
+    if (!byRet.has(rid)) byRet.set(rid, { TG: 0, convRMNP: 0 });
+    const r = byRet.get(rid);
+    r.TG += num(e.TG);
+    if (num(e.RMNP) > 0) {
+      const conv = addDays(parseISO(e.Date), MNP_LAG);
+      if (conv <= parseISO(period.end)) r.convRMNP += num(e.RMNP);
+    }
+  });
+  let UAO = 0, UAO3 = 0, UAO10 = 0, MNPO = 0, MNP = 0;
+  byRet.forEach(r => {
+    if (r.TG > 0) UAO++;
+    if (r.TG > 2) UAO3++;
+    if (r.TG > 9) UAO10++;
+    if (r.convRMNP > 0) { MNPO++; MNP += r.convRMNP; }
+  });
+  return { UAO, UAO3, UAO10, MNPO, MNP };
+}
+
+function dailyMnpForDate(allEntries, date) {
+  const target = iso(addDays(parseISO(date), -MNP_LAG));
+  return allEntries
+    .filter(e => e.Date === target && num(e.RMNP) > 0)
+    .reduce((s, e) => s + num(e.RMNP), 0);
+}
+
+function entityIdOf(level, r) {
+  if (level === 'TSM')  return 'TSM';
+  if (level === 'DIST') return r.DistributorID;
+  if (level === 'DSE')  return r.DSEID;
+  return r.RetailerID;
+}
+function distName(id) { const x = APP.data.distributors.find(d => d.ID === id); return x ? x.Name : ''; }
+function dseName(id)  { const x = APP.data.dse.find(d => d.ID === id); return x ? x.Name : ''; }
+function retName(id)  { const x = APP.data.retailers.find(d => d.ID === id); return x ? x.Name : ''; }
+
+function entitiesFor(level) {
+  const f = APP.filters;
+  if (level === 'TSM') return [{ id: 'TSM', name: 'All / TSM', sub: 'Overall' }];
+  if (level === 'DIST') {
+    return APP.data.distributors
+      .filter(d => d.Active !== 'N')
+      .filter(d => !f.dist.length || f.dist.includes(d.ID))
+      .map(d => ({ id: d.ID, name: d.Name, sub: d.Place || '' }));
+  }
+  if (level === 'DSE') {
+    return APP.data.dse
+      .filter(d => d.Active !== 'N')
+      .filter(d => !f.dist.length || f.dist.includes(d.DistributorID))
+      .filter(d => !f.dse.length || f.dse.includes(d.ID))
+      .map(d => ({ id: d.ID, name: d.Name, sub: distName(d.DistributorID) }));
+  }
+  return APP.data.retailers
+    .filter(r => r.Active !== 'N')
+    .filter(r => !f.dist.length || f.dist.includes(r.DistributorID))
+    .filter(r => !f.dse.length || f.dse.includes(r.DSEID))
+    .filter(r => !f.ret.length || f.ret.includes(r.ID))
+    .map(r => ({ id: r.ID, name: r.Name, sub: dseName(r.DSEID) }));
+}
+
+function targetFor(level, id, months) {
+  const lvl = level === 'DIST' ? 'DIST' : level === 'DSE' ? 'DSE' : level === 'RET' ? 'RET' : 'TSM';
+  let sum = 0;
+  APP.data.targets.forEach(t => {
+    if (t.Level !== lvl) return;
+    if (lvl !== 'TSM' && String(t.RefID) !== String(id)) return;
+    if (!months.includes(String(t.Month).slice(0, 7))) return;
+    sum += num(t.Target_TG);
+  });
+  return sum;
+}
+
+function trendOf(rows, endDate) {
+  const m = new Map();
+  rows.forEach(r => { m.set(r.Date, (m.get(r.Date) || 0) + num(r.TG)); });
+  const end = parseISO(endDate);
+  let last7 = 0, prev7 = 0;
+  for (let i = 0; i < 7; i++) {
+    last7 += m.get(iso(addDays(end, -i))) || 0;
+    prev7 += m.get(iso(addDays(end, -i - 7))) || 0;
+  }
+  const pct = prev7 > 0 ? (last7 - prev7) / prev7 : (last7 > 0 ? 1 : 0);
+  return { last7, prev7, pct, dir: pct > 0.01 ? 1 : pct < -0.01 ? -1 : 0 };
+}
+
+function buildKpi(level, rows, period) {
+  const ents = entitiesFor(level);
+  const today = new Date();
+  const start = parseISO(period.start), end = parseISO(period.end);
+  const totalDays = Math.round((end - start) / 864e5) + 1;
+  const ref = today < end ? today : end;
+  let elapsed = Math.round((ref - start) / 864e5) + 1;
+  elapsed = Math.min(Math.max(elapsed, 1), totalDays);
+  const remaining = Math.max(totalDays - elapsed, 0);
+
+  const buckets = new Map();
+  ents.forEach(e => buckets.set(e.id, []));
+  rows.forEach(r => {
+    const id = entityIdOf(level, r);
+    if (buckets.has(id)) buckets.get(id).push(r);
+  });
+
+  return ents.map(e => {
+    const rs = buckets.get(e.id) || [];
+    const ach = rs.reduce((s, r) => s + num(r.TG), 0);
+    const tgt = targetFor(level, e.id, period.months);
+    const achPct = tgt > 0 ? ach / tgt : null;
+    const btd = Math.max(tgt - ach, 0);
+    const crr = elapsed > 0 ? ach / elapsed : 0;
+    const drr = remaining > 0 ? btd / remaining : btd;
+    const tr = trendOf(rs, period.end);
+    const uao = computeUaoStats(rs, period);
+    return { id: e.id, name: e.name, sub: e.sub, target: tgt, ach, achPct, btd, crr, drr, trend: tr, uao };
+  });
+}
+
+/* charts */
+let CHARTS = [];
+function destroyCharts() { CHARTS.forEach(c => { try { c.destroy(); } catch (e) {} }); CHARTS = []; }
+function mkChart(canvasId, cfg) {
+  const el = document.getElementById(canvasId);
+  if (!el || typeof Chart === 'undefined') return;
+  CHARTS.push(new Chart(el, cfg));
+}
+const CHART_COLORS = ['#0b4f6c','#12738f','#f59e0b','#15803d','#b91c1c','#7c3aed','#0891b2','#be185d'];
+
+/* page head */
+function pageHead(t, sub) {
+  return `<div class="page-head"><h1>${esc(t)}</h1>${sub ? `<span class="pgs">${esc(sub)}</span>` : ''}</div>`;
+}
+
+function render() {
+  renderTopbar();
+  const main = $('#main');
+  if (!APP.api && APP.view !== 'settings') {
+    main.innerHTML = pageHead('TSM Daily Tracker') + `<div class="card"><div class="empty"><span class="ic">🔌</span>
+      <b>Not connected</b><br>Open <b>Settings</b> and paste your Apps Script Web App URL.</div></div>`;
+    renderNav(); return;
+  }
+  if (APP.loading) {
+    main.innerHTML = pageHead('TSM Daily Tracker') + `<div class="card"><div class="empty"><span class="ic">⏳</span>Loading data…</div></div>`;
+    renderNav(); return;
+  }
+  destroyCharts();
+  switch (APP.view) {
+    case 'dashboard': renderDashboard(main); break;
+    case 'targets':   renderTargets(main); break;
+    case 'entry':     renderEntry(main); break;
+    case 'data':      renderData(main); break;
+    case 'settings':  renderSettings(main); break;
+  }
+  renderNav();
+}
+
+function renderTopbar() { const t = $('#ttl'); if (t) t.textContent = 'TSM Daily Tracker'; }
+function renderNav() { $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === APP.view)); }
+
+/* filter bar (multi-select) */
+function multiSelectHtml(id, label, options, selected, placeholder = 'All') {
+  const txt = selected.length === 0 ? placeholder
+    : selected.length === 1 ? (options.find(o => o.v === selected[0])?.t || selected[0])
+    : `${selected.length} selected`;
+  return `<div class="fld">
+    <label>${esc(label)}</label>
+    <div class="ms" id="ms-${id}">
+      <button class="ms-btn" type="button" data-ms="${id}">
+        <span>${esc(txt)}</span><span class="caret">▼</span>
+      </button>
+      <div class="ms-pop">
+        <input class="search" type="text" placeholder="Search…" data-search="${id}">
+        <label class="all"><input type="checkbox" data-all="${id}" ${selected.length === 0 ? 'checked' : ''}> All</label>
+        <div class="ms-opts">
+          ${options.map(o => `<label><input type="checkbox" data-msopt="${id}" value="${esc(o.v)}"
+            ${selected.includes(o.v) ? 'checked' : ''}> ${esc(o.t)}</label>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function filtersHtml() {
+  const f = APP.filters;
+  const years = [];
+  const cy = new Date().getFullYear();
+  for (let y = cy - 2; y <= cy + 2; y++) years.push(y);
+  const monthOpts = MONTH_FULL.map((m, i) => ({ v: `${f.year}-${pad(i + 1)}`, t: m }));
+  const distOpts = APP.data.distributors.filter(d => d.Active !== 'N').map(d => ({ v: d.ID, t: d.Name }));
+  const dseOpts = APP.data.dse.filter(d => d.Active !== 'N')
+    .filter(d => !f.dist.length || f.dist.includes(d.DistributorID))
+    .map(d => ({ v: d.ID, t: d.Name }));
+  const retOpts = APP.data.retailers.filter(r => r.Active !== 'N')
+    .filter(r => !f.dist.length || f.dist.includes(r.DistributorID))
+    .filter(r => !f.dse.length || f.dse.includes(r.DSEID))
+    .map(r => ({ v: r.ID, t: r.Name }));
+
+  return `<div class="card">
+    <div class="filters">
+      <div class="fld"><label>Year</label>
+        <select id="flt-year">${years.map(y => `<option value="${y}" ${y === f.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      </div>
+      ${multiSelectHtml('months', 'Month', monthOpts, f.months, 'All months')}
+      ${multiSelectHtml('dist', 'Distributor', distOpts, f.dist, 'All distributors')}
+      ${multiSelectHtml('dse', 'DSE', dseOpts, f.dse, 'All DSEs')}
+      ${multiSelectHtml('ret', 'Retailer', retOpts, f.ret, 'All retailers')}
+    </div>
+    <div class="row end" style="margin-top:10px">
+      <button class="btn ghost sm" id="flt-clear">Clear filters</button>
+    </div>
+  </div>`;
+}
+
+function wireFilters() {
+  const f = APP.filters;
+  const y = $('#flt-year');
+  if (y) y.onchange = () => { f.year = +y.value; f.months = f.months.filter(m => m.slice(0, 4) === String(f.year)); render(); };
+  const clr = $('#flt-clear');
+  if (clr) clr.onclick = () => { APP.filters = { year: APP.filters.year, months: [], dist: [], dse: [], ret: [] }; render(); };
+
+  $$('[data-ms]').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const el = btn.closest('.ms');
+      const wasOpen = el.classList.contains('open');
+      $$('.ms.open').forEach(x => x.classList.remove('open'));
+      if (!wasOpen) el.classList.add('open');
+    };
+  });
+  document.addEventListener('click', () => $$('.ms.open').forEach(x => x.classList.remove('open')), { once: true });
+
+  $$('[data-search]').forEach(inp => {
+    inp.oninput = () => {
+      const q = inp.value.toLowerCase();
+      const pop = inp.closest('.ms-pop');
+      $$('.ms-opts label', pop).forEach(l => {
+        l.style.display = l.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    };
+  });
+
+  $$('[data-all]').forEach(cb => {
+    cb.onchange = () => {
+      const key = cb.dataset.all;
+      const pop = cb.closest('.ms-pop');
+      $$('[data-msopt]', pop).forEach(o => { o.checked = false; });
+      applyMs(key, []);
+      render();
+    };
+  });
+
+  $$('[data-msopt]').forEach(cb => {
+    cb.onchange = () => {
+      const key = cb.dataset.msopt;
+      const pop = cb.closest('.ms-pop');
+      const vals = $$('[data-msopt]', pop).filter(x => x.checked).map(x => x.value);
+      applyMs(key, vals);
+      render();
+    };
+  });
+}
+
+function applyMs(key, vals) {
+  const f = APP.filters;
+  if (key === 'months') f.months = vals;
+  if (key === 'dist')   { f.dist = vals; f.dse = []; f.ret = []; }
+  if (key === 'dse')    { f.dse = vals; f.ret = []; }
+  if (key === 'ret')    { f.ret = vals; }
+}
+
+/* =====================================================================
+   DASHBOARD
+   ===================================================================== */
+function renderDashboard(main) {
+  const rows = filtered();
+  const period = getPeriod();
+  const daily = aggByDate(rows);
+  const totals = sumRows(rows);
+  const uao = computeUaoStats(rows, period);
+  const level = APP.dashLevel;
+  const kpis = buildKpi(level, rows, period);
+  const levelLabel = { TSM: 'TSM', DIST: 'Distributor', DSE: 'DSE', RET: 'Retailer' }[level];
+
+  const cf = APP.chartFilters;
+  const cy = new Date().getFullYear();
+  const years = [];
+  for (let y = cy - 2; y <= cy + 2; y++) years.push(y);
+  const chartDistOpts = APP.data.distributors.filter(d => d.Active !== 'N');
+  const chartDseOpts = APP.data.dse.filter(d => d.Active !== 'N')
+    .filter(d => !cf.dist || d.DistributorID === cf.dist);
+
+  main.innerHTML = `
+    ${pageHead('Dashboard')}
+    ${filtersHtml()}
+
+    <div class="kpis">
+      <div class="kpi"><div class="l">Total TG</div><div class="v">${fmt(totals.TG)}</div>
+        <div class="d">FG ${fmt(totals.FG)} · RMNP ${fmt(totals.RMNP)}</div></div>
+      <div class="kpi ok"><div class="l">UAO</div><div class="v">${fmt(uao.UAO)}</div>
+        <div class="d">UAO3 ${fmt(uao.UAO3)} · UAO10 ${fmt(uao.UAO10)}</div></div>
+      <div class="kpi"><div class="l">MNPO</div><div class="v">${fmt(uao.MNPO)}</div>
+        <div class="d">MNP ${fmt(uao.MNP)} (from RMNP +${MNP_LAG}d)</div></div>
+      <div class="kpi"><div class="l">DAO</div><div class="v">${fmt(totals.DOA)}</div>
+        <div class="d">Daily Activation Outlet</div></div>
+      <div class="kpi"><div class="l">Entries</div><div class="v">${fmt(rows.length)}</div>
+        <div class="d">${daily.length} active days</div></div>
+    </div>
+
+    <div class="card">
+      <h2>${levelLabel} Performance <span class="sub">${shortDate(period.start)} – ${shortDate(period.end)}</span></h2>
+      <div class="seg" id="dashSeg">
+        ${['TSM','DIST','DSE','RET'].map(l =>
+          `<button data-l="${l}" class="${l === level ? 'on' : ''}">${
+            { TSM: 'TSM', DIST: 'Distributor', DSE: 'DSE', RET: 'Retailer' }[l]
+          }</button>`).join('')}
+      </div>
+      ${kpiTableHtml(kpis, levelLabel)}
+    </div>
+
+    <!-- Graph Filters -->
+    <div class="card">
+      <h2>Graph Filters <span class="sub">Filter the charts below</span></h2>
+      <div class="filters">
+        <div class="fld"><label>Year</label>
+          <select id="cf-year">${years.map(y => `<option value="${y}" ${y === cf.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+        <div class="fld"><label>Month</label>
+          <select id="cf-month">
+            <option value="">All months</option>
+            ${MONTH_FULL.map((m, i) => {
+              const v = `${cf.year}-${pad(i + 1)}`;
+              return `<option value="${v}" ${cf.month === v ? 'selected' : ''}>${m} ${cf.year}</option>`;
+            }).join('')}
+          </select></div>
+        <div class="fld"><label>Distributor</label>
+          <select id="cf-dist">
+            <option value="">All distributors</option>
+            ${chartDistOpts.map(d => `<option value="${esc(d.ID)}" ${cf.dist === d.ID ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+          </select></div>
+        <div class="fld"><label>DSE</label>
+          <select id="cf-dse">
+            <option value="">All DSEs</option>
+            ${chartDseOpts.map(d => `<option value="${esc(d.ID)}" ${cf.dse === d.ID ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+          </select></div>
+      </div>
+    </div>
+
+    <div class="charts2">
+      <div class="card">
+        <h2>Daily TG Trend</h2>
+        <div class="chartbox"><canvas id="chTrend"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Metric Mix</h2>
+        <div class="chartbox"><canvas id="chMix"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts2">
+      <div class="card">
+        <h2>Target vs Achievement by Distributor</h2>
+        <div class="chartbox"><canvas id="chDist"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Top 10 Retailers (TG)</h2>
+        <div class="chartbox"><canvas id="chRet"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daily Detail <span class="sub">${daily.length} days</span></h2>
+      ${dailyTableHtml(daily, totals)}
+    </div>
+  `;
+
+  wireFilters();
+  $$('#dashSeg button').forEach(b => b.onclick = () => { APP.dashLevel = b.dataset.l; render(); });
+
+  $('#cf-year').onchange = e => {
+    APP.chartFilters.year = +e.target.value;
+    const m = APP.chartFilters.month;
+    if (m && m.slice(0, 4) !== String(APP.chartFilters.year)) APP.chartFilters.month = '';
+    render();
+  };
+  $('#cf-month').onchange = e => { APP.chartFilters.month = e.target.value; render(); };
+  $('#cf-dist').onchange = e => {
+    APP.chartFilters.dist = e.target.value;
+    APP.chartFilters.dse = '';
+    render();
+  };
+  $('#cf-dse').onchange = e => { APP.chartFilters.dse = e.target.value; render(); };
+
+  requestAnimationFrame(() => {
+    const cfRows = chartFilteredRows();
+    const cfDaily = aggByDate(cfRows);
+    const cfTotals = sumRows(cfRows);
+    const cfPeriod = (() => {
+      if (APP.chartFilters.month) {
+        const y = APP.chartFilters.month.slice(0, 4), mo = APP.chartFilters.month.slice(5, 7);
+        const lastDay = new Date(+y, +mo, 0).getDate();
+        return { start: `${y}-${mo}-01`, end: `${y}-${mo}-${pad(lastDay)}`, months: [APP.chartFilters.month] };
+      }
+      const y = APP.chartFilters.year;
+      return { start: `${y}-01-01`, end: `${y}-12-31`, months: MONTH_FULL.map((_, i) => `${y}-${pad(i + 1)}`) };
+    })();
+    const cfUao = computeUaoStats(cfRows, cfPeriod);
+
+    const labels = cfDaily.map(d => shortDate(d.Date));
+    mkChart('chTrend', {
+      type: 'line',
+      data: { labels, datasets: [{
+        label: 'TG', data: cfDaily.map(d => d.TG),
+        borderColor: getCSS('--brand'), backgroundColor: 'rgba(18,115,143,.15)',
+        fill: true, tension: .35, pointRadius: 0, borderWidth: 2
+      }]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+                  y: { ticks: { font: { size: 10 } }, grid: { color: getCSS('--grid') } } } }
+    });
+    mkChart('chMix', {
+      type: 'bar',
+      data: { labels: ['FG','RMNP','TG','DAO','UAO','UAO3','UAO10','MNPO','MNP'],
+        datasets: [{ data: [cfTotals.FG, cfTotals.RMNP, cfTotals.TG, cfTotals.DOA,
+          cfUao.UAO, cfUao.UAO3, cfUao.UAO10, cfUao.MNPO, cfUao.MNP], backgroundColor: CHART_COLORS }]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+                  y: { ticks: { font: { size: 10 } }, grid: { color: getCSS('--grid') } } } }
+    });
+
+    // Distributor chart under chart filters
+    const distKpi = cfRows.length ? buildKpiForChart('DIST', cfRows, cfPeriod, APP.chartFilters) : [];
+    mkChart('chDist', {
+      type: 'bar',
+      data: { labels: distKpi.map(d => d.name), datasets: [
+        { label: 'Target', data: distKpi.map(d => d.target), backgroundColor: '#cbd5e1' },
+        { label: 'Achievement', data: distKpi.map(d => d.ach), backgroundColor: getCSS('--brand') }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } } },
+        scales: { x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+                  y: { ticks: { font: { size: 10 } }, grid: { color: getCSS('--grid') } } } }
+    });
+
+    // Top retailers under chart filters
+    const retAgg = new Map();
+    cfRows.forEach(e => {
+      retAgg.set(e.RetailerID, (retAgg.get(e.RetailerID) || 0) + num(e.TG));
+    });
+    const topRet = [...retAgg.entries()]
+      .map(([id, ach]) => ({ id, name: retName(id) || id, ach }))
+      .sort((a, b) => b.ach - a.ach).slice(0, 10);
+    mkChart('chRet', {
+      type: 'bar',
+      data: { labels: topRet.map(r => r.name.length > 16 ? r.name.slice(0, 15) + '…' : r.name),
+        datasets: [{ data: topRet.map(r => r.ach), backgroundColor: getCSS('--brand2') }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { font: { size: 10 } }, grid: { color: getCSS('--grid') } },
+                  y: { ticks: { font: { size: 10 } }, grid: { display: false } } } }
+    });
+  });
+}
+
+function buildKpiForChart(level, rows, period, cf) {
+  let ents = APP.data.distributors.filter(d => d.Active !== 'N');
+  if (cf.dist) ents = ents.filter(d => d.ID === cf.dist);
+  const buckets = new Map();
+  ents.forEach(e => buckets.set(e.ID, []));
+  rows.forEach(r => { if (buckets.has(r.DistributorID)) buckets.get(r.DistributorID).push(r); });
+  return ents.map(d => {
+    const rs = buckets.get(d.ID) || [];
+    const ach = rs.reduce((s, r) => s + num(r.TG), 0);
+    const tgt = targetFor('DIST', d.ID, period.months);
+    return { id: d.ID, name: d.Name, target: tgt, ach };
+  });
+}
+
+function kpiTableHtml(list, levelLabel) {
+  if (!list.length) return `<div class="empty"><span class="ic">📭</span>No data for the selected filters.</div>`;
+  const totals = list.reduce((a, k) => {
+    a.target += k.target; a.ach += k.ach; a.btd += k.btd;
+    a.crr += k.crr; a.drr += k.drr;
+    a.last7 += k.trend.last7; a.prev7 += k.trend.prev7;
+    return a;
+  }, { target: 0, ach: 0, btd: 0, crr: 0, drr: 0, last7: 0, prev7: 0 });
+  const totPct = totals.target > 0 ? totals.ach / totals.target : null;
+  const totTrend = totals.prev7 > 0 ? (totals.last7 - totals.prev7) / totals.prev7 : 0;
+
+  return `<div class="tablewrap"><table class="grid">
+    <thead><tr>
+      <th class="sticky">${esc(levelLabel)}</th>
+      <th>Target</th><th>Achievement</th><th>Ach %</th><th>BTD</th>
+      <th>CRR</th><th>DRR</th><th>Trend</th><th>Trend %</th>
+      <th>UAO</th><th>UAO3</th><th>UAO10</th><th>MNPO</th>
+    </tr></thead>
+    <tbody>
+      ${list.map(k => {
+        const cls = k.achPct === null ? '' : k.achPct >= 1 ? 'good' : k.achPct < 0.5 ? 'bad' : '';
+        const tdir = k.trend.dir;
+        return `<tr>
+          <td class="sticky"><div class="ent"><b>${esc(k.name)}</b>${k.sub ? `<small>${esc(k.sub)}</small>` : ''}</div></td>
+          <td class="num">${fmt(k.target)}</td>
+          <td class="num">${fmt(k.ach)}</td>
+          <td class="num ${cls}">${fmtPct(k.achPct)}</td>
+          <td class="num">${fmt(k.btd)}</td>
+          <td class="num">${fmt(k.crr, 0)}</td>
+          <td class="num">${fmt(k.drr, 0)}</td>
+          <td class="num">${tdir > 0 ? '▲' : tdir < 0 ? '▼' : '→'}</td>
+          <td class="num ${tdir > 0 ? 'good' : tdir < 0 ? 'bad' : ''}">${(k.trend.pct * 100).toFixed(1)}%</td>
+          <td class="num">${fmt(k.uao.UAO)}</td>
+          <td class="num">${fmt(k.uao.UAO3)}</td>
+          <td class="num">${fmt(k.uao.UAO10)}</td>
+          <td class="num">${fmt(k.uao.MNPO)}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+    <tfoot><tr>
+      <td class="sticky"><b>Total</b></td>
+      <td class="num">${fmt(totals.target)}</td>
+      <td class="num">${fmt(totals.ach)}</td>
+      <td class="num ${totPct >= 1 ? 'good' : ''}">${fmtPct(totPct)}</td>
+      <td class="num">${fmt(totals.btd)}</td>
+      <td class="num">${fmt(totals.crr, 0)}</td>
+      <td class="num">${fmt(totals.drr, 0)}</td>
+      <td class="num">${totTrend > 0.01 ? '▲' : totTrend < -0.01 ? '▼' : '→'}</td>
+      <td class="num ${totTrend > 0 ? 'good' : totTrend < 0 ? 'bad' : ''}">${(totTrend * 100).toFixed(1)}%</td>
+      <td colspan="4" class="muted">—</td>
+    </tr></tfoot>
+  </table></div>`;
+}
+
+function dailyTableHtml(daily, totals) {
+  if (!daily.length) return `<div class="empty"><span class="ic">📭</span>No entries in this period.</div>`;
+  const allEntries = APP.data.entries;
+  const rows = [...daily].reverse();
+  return `<div class="tablewrap"><table class="grid">
+    <thead><tr>
+      <th class="sticky">Date</th>
+      <th>FG</th><th>RMNP</th><th>TG</th><th>DOA</th><th>MNP (entering)</th>
+    </tr></thead>
+    <tbody>
+      ${rows.map(d => `<tr>
+        <td class="sticky">${esc(d.Date)}</td>
+        <td class="num">${fmt(d.FG)}</td>
+        <td class="num">${fmt(d.RMNP)}</td>
+        <td class="num"><b>${fmt(d.TG)}</b></td>
+        <td class="num">${fmt(d.DOA)}</td>
+        <td class="num">${fmt(dailyMnpForDate(allEntries, d.Date))}</td>
+      </tr>`).join('')}
+    </tbody>
+    <tfoot><tr>
+      <td class="sticky"><b>TOTAL</b></td>
+      <td class="num">${fmt(totals.FG)}</td>
+      <td class="num">${fmt(totals.RMNP)}</td>
+      <td class="num">${fmt(totals.TG)}</td>
+      <td class="num">${fmt(totals.DOA)}</td>
+      <td class="num muted">—</td>
+    </tr></tfoot>
+  </table></div>`;
+}
+
+/* =====================================================================
+   TARGETS
+   ===================================================================== */
+function renderTargets(main) {
+  const rows = filtered();
+  const period = getPeriod();
+  const level = APP.tLevel;
+  const kpis = buildKpi(level, rows, period);
+  const label = { TSM: 'TSM', DIST: 'Distributor', DSE: 'DSE', RET: 'Retailer' }[level];
+
+  main.innerHTML = `
+    ${pageHead('Target vs Achievement')}
+    ${filtersHtml()}
+    <div class="card">
+      <h2>Target vs Achievement <span class="sub">${shortDate(period.start)} – ${shortDate(period.end)}</span></h2>
+      <div class="seg" id="tSeg">
+        ${['TSM','DIST','DSE','RET'].map(l =>
+          `<button data-l="${l}" class="${l === level ? 'on' : ''}">${
+            { TSM: 'TSM', DIST: 'Distribution', DSE: 'DSE', RET: 'Retailer' }[l]
+          }</button>`).join('')}
+      </div>
+      ${kpiTableHtml(kpis, label)}
+      <div class="muted" style="font-size:11.5px;margin-top:10px">
+        Monthly targets are entered from the <b>Entry</b> page → <b>Monthly Target</b>.
+      </div>
+    </div>
+  `;
+
+  wireFilters();
+  $$('#tSeg button').forEach(b => b.onclick = () => { APP.tLevel = b.dataset.l; render(); });
+}
+
+/* =====================================================================
+   ENTRY (daily + monthly target)
+   ===================================================================== */
+function renderEntry(main) {
+  const today = iso(new Date());
+  const dists = APP.data.distributors.filter(d => d.Active !== 'N');
+  const cy = new Date().getFullYear();
+  const years = [];
+  for (let y = cy - 3; y <= cy + 3; y++) years.push(y);
+
+  main.innerHTML = `
+    ${pageHead('Data Entry')}
+
+    <div class="card">
+      <h2>New Daily Entry</h2>
+      <div class="form-grid">
+        <div class="fld"><label>Date</label>
+          <input type="date" id="eDate" value="${today}"></div>
+        <div class="fld"><label>Distributor</label>
+          <select id="eDist"><option value="">— Select —</option>
+            ${dists.map(d => `<option value="${esc(d.ID)}">${esc(d.Name)}</option>`).join('')}
+          </select></div>
+        <div class="fld"><label>DSE</label>
+          <select id="eDse"><option value="">— Select —</option></select></div>
+        <div class="fld"><label>Retailer</label>
+          <input type="text" id="eRetSearch" placeholder="Search retailer…"
+                 style="margin-bottom:6px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)">
+          <select id="eRet"><option value="">— Select —</option></select></div>
+        <div class="fld"><label>FG</label>
+          <input type="number" id="eFG" inputmode="decimal" placeholder="0" step="any"></div>
+        <div class="fld"><label>RMNP</label>
+          <input type="number" id="eRMNP" inputmode="decimal" placeholder="0" step="any"></div>
+      </div>
+
+      <label class="chk" style="margin-top:10px">
+        <input type="checkbox" id="eDOA">
+        <span>DOA (Daily Activation Outlet) — stores 1 if checked, else 0</span>
+      </label>
+
+      <details style="margin-top:10px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px">
+        <summary style="cursor:pointer;font-weight:700;font-size:12.5px;color:var(--brand2)">Remarks (optional)</summary>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="fld"><label>Remarks</label>
+            <input type="text" id="eRemarks" placeholder="Optional note"></div>
+        </div>
+      </details>
+
+      <div class="row end" style="margin-top:14px">
+        <button class="btn ghost" id="eReset">Reset</button>
+        <button class="btn" id="eSave">Save Entry</button>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-top:10px">
+        <b>Note:</b> TG = FG + RMNP. UAO, UAO3, UAO10, MNPO and MNP are calculated monthly from TG/RMNP — no need to enter them.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Monthly Target <span class="sub">Set targets for TSM / Distributor / DSE / Retailer</span></h2>
+      <div class="form-grid">
+        <div class="fld"><label>Year</label>
+          <select id="tY">${years.map(y => `<option value="${y}" ${y === cy ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+        <div class="fld"><label>Month</label>
+          <select id="tM">${MONTH_FULL.map((m, i) => `<option value="${i + 1}" ${i === new Date().getMonth() ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+        <div class="fld"><label>Level</label>
+          <select id="tL">
+            <option value="TSM">TSM</option>
+            <option value="DIST">Distributor</option>
+            <option value="DSE">DSE</option>
+            <option value="RET">Retailer</option>
+          </select></div>
+        <div class="fld" id="tEntWrap"><label>Entity</label>
+          <select id="tEnt"></select></div>
+        <div class="fld"><label>Target TG</label><input type="number" id="tTG" step="any" placeholder="0"></div>
+        <div class="fld"><label>Target FG</label><input type="number" id="tFG" step="any" placeholder="0"></div>
+        <div class="fld"><label>Target RMNP</label><input type="number" id="tRMNP" step="any" placeholder="0"></div>
+        <div class="fld"><label>Target MNP</label><input type="number" id="tMNP" step="any" placeholder="0"></div>
+      </div>
+      <div class="row end" style="margin-top:12px">
+        <button class="btn" id="tSave">Save Target</button>
+      </div>
+    </div>
+  `;
+
+  const eDist = $('#eDist'), eDse = $('#eDse'), eRet = $('#eRet');
+
+  function fillDse() {
+    const did = eDist.value;
+    const list = APP.data.dse.filter(d => d.Active !== 'N' && (!did || d.DistributorID === did));
+    eDse.innerHTML = '<option value="">— Select —</option>' +
+      list.map(d => `<option value="${esc(d.ID)}">${esc(d.Name)}</option>`).join('');
+    fillRet();
+  }
+  function fillRet() {
+    const did = eDist.value, sid = eDse.value;
+    const q = ($('#eRetSearch')?.value || '').toLowerCase();
+    const list = APP.data.retailers.filter(r => r.Active !== 'N'
+      && (!did || r.DistributorID === did)
+      && (!sid || r.DSEID === sid)
+      && (!q || r.Name.toLowerCase().includes(q)));
+    eRet.innerHTML = '<option value="">— Select —</option>' +
+      list.map(r => `<option value="${esc(r.ID)}">${esc(r.Name)}</option>`).join('');
+  }
+
+  eDist.onchange = fillDse;
+  eDse.onchange = fillRet;
+  $('#eRetSearch').oninput = fillRet;
+  fillDse();
+
+  $('#eReset').onclick = () => render();
+  $('#eSave').onclick = async () => {
+    const rec = {
+      Date: $('#eDate').value,
+      DistributorID: eDist.value,
+      DSEID: eDse.value,
+      RetailerID: eRet.value,
+      FG: num($('#eFG').value),
+      RMNP: num($('#eRMNP').value),
+      TG: num($('#eFG').value) + num($('#eRMNP').value),
+      DOA: $('#eDOA').checked ? 1 : 0,
+      Remarks: $('#eRemarks').value
+    };
+    if (!rec.Date) return toast('Please select a date', 'bad');
+    if (!rec.DistributorID) return toast('Please select a Distributor', 'bad');
+    if (!rec.DSEID) return toast('Please select a DSE', 'bad');
+    if (!rec.RetailerID) return toast('Please select a Retailer', 'bad');
+    if (rec.FG === 0 && rec.RMNP === 0) return toast('Enter FG and/or RMNP', 'bad');
+
+    const btn = $('#eSave');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const saved = await apiCall('saveEntry', { record: rec });
+      APP.data.entries.push({ ...rec, EntryID: saved.EntryID });
+      toast('Entry saved');
+      render();
+    } catch (err) {
+      toast(err.message, 'bad');
+      btn.disabled = false; btn.textContent = 'Save Entry';
+    }
+  };
+
+  const tY = $('#tY'), tM = $('#tM'), tL = $('#tL'), tEnt = $('#tEnt'), tEntWrap = $('#tEntWrap');
+
+  function fillEntities() {
+    const lvl = tL.value;
+    if (lvl === 'TSM') { tEntWrap.style.display = 'none'; tEnt.innerHTML = ''; }
+    else {
+      tEntWrap.style.display = '';
+      let list = [];
+      if (lvl === 'DIST') list = APP.data.distributors.filter(d => d.Active !== 'N');
+      if (lvl === 'DSE')  list = APP.data.dse.filter(d => d.Active !== 'N');
+      if (lvl === 'RET')  list = APP.data.retailers.filter(d => d.Active !== 'N');
+      tEnt.innerHTML = list.map(x => `<option value="${esc(x.ID)}">${esc(x.Name)}</option>`).join('');
+    }
+    loadTargetValues();
+  }
+
+  function loadTargetValues() {
+    const month = `${tY.value}-${pad(tM.value)}`;
+    const lvl = tL.value;
+    const refId = lvl === 'TSM' ? 'TSM' : tEnt.value;
+    const rec = APP.data.targets.find(t =>
+      t.Level === lvl && String(t.RefID) === String(refId) && String(t.Month).slice(0, 7) === month);
+    $('#tTG').value = rec ? num(rec.Target_TG) || '' : '';
+    $('#tFG').value = rec ? num(rec.Target_FG) || '' : '';
+    $('#tRMNP').value = rec ? num(rec.Target_RMNP) || '' : '';
+    $('#tMNP').value = rec ? num(rec.Target_MNP) || '' : '';
+  }
+
+  tL.onchange = fillEntities;
+  tY.onchange = loadTargetValues;
+  tM.onchange = loadTargetValues;
+  tEnt.onchange = loadTargetValues;
+  fillEntities();
+
+  $('#tSave').onclick = async () => {
+    const month = `${tY.value}-${pad(tM.value)}`;
+    const lvl = tL.value;
+    const refId = lvl === 'TSM' ? 'TSM' : tEnt.value;
+    if (lvl !== 'TSM' && !refId) return toast('Select an entity', 'bad');
+    const record = {
+      Month: month, Level: lvl, RefID: refId,
+      Target_TG: num($('#tTG').value),
+      Target_FG: num($('#tFG').value),
+      Target_RMNP: num($('#tRMNP').value),
+      Target_MNP: num($('#tMNP').value)
+    };
+    if (record.Target_TG === 0 && record.Target_FG === 0 && record.Target_RMNP === 0 && record.Target_MNP === 0)
+      return toast('Enter at least one target value', 'bad');
+    const btn = $('#tSave');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await apiCall('saveTarget', { record });
+      const idx = APP.data.targets.findIndex(t =>
+        t.Level === lvl && String(t.RefID) === String(refId) && String(t.Month).slice(0, 7) === month);
+      if (idx >= 0) APP.data.targets[idx] = { ...APP.data.targets[idx], ...record };
+      else APP.data.targets.push(record);
+      toast('Target saved');
+      render();
+    } catch (err) {
+      toast(err.message, 'bad');
+      btn.disabled = false; btn.textContent = 'Save Target';
+    }
+  };
+}
+
+/* =====================================================================
+   DATA PAGE = Master CRUD + Data Log
+   ===================================================================== */
+function renderData(main) {
+  const mTab = APP.dataMasterTab;
+  const f = APP.dataFilter;
+  const dists = APP.data.distributors;
+  const dses = APP.data.dse;
+  const rets = APP.data.retailers;
+
+  main.innerHTML = `
+    ${pageHead('Data Management')}
+
+    <!-- Section 1: Master Data CRUD -->
+    <div class="card">
+      <h2>Master Data <span class="sub">Add / edit Distributor, DSE, Retailer</span></h2>
+      <div class="seg" id="dataMSeg">
+        <button data-t="dist" class="${mTab === 'dist' ? 'on' : ''}">Distributors</button>
+        <button data-t="dse"  class="${mTab === 'dse'  ? 'on' : ''}">DSE</button>
+        <button data-t="ret"  class="${mTab === 'ret'  ? 'on' : ''}">Retailers</button>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <input type="text" id="dmSearch" placeholder="Search…" value="${esc(APP.dataMasterSearch)}"
+               style="flex:1;min-width:160px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)">
+        <button class="btn" id="dmAdd">+ Add ${mTab === 'dist' ? 'Distributor' : mTab === 'dse' ? 'DSE' : 'Retailer'}</button>
+      </div>
+      <div id="dmList"></div>
+    </div>
+
+    <!-- Section 2: Data Log -->
+    <div class="card">
+      <h2>Data Log <span class="sub">All entered daily records</span></h2>
+      <div class="filters">
+        <div class="fld"><label>Date From</label><input type="date" id="dFrom" value="${esc(f.from)}"></div>
+        <div class="fld"><label>Date To</label><input type="date" id="dTo" value="${esc(f.to)}"></div>
+        <div class="fld"><label>Distributor</label>
+          <select id="dDist"><option value="">All</option>
+            ${dists.map(d => `<option value="${esc(d.ID)}" ${f.dist === d.ID ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+          </select></div>
+        <div class="fld"><label>DSE</label>
+          <select id="dDse"><option value="">All</option>
+            ${dses.map(d => `<option value="${esc(d.ID)}" ${f.dse === d.ID ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+          </select></div>
+        <div class="fld"><label>Retailer</label>
+          <select id="dRet"><option value="">All</option>
+            ${rets.map(r => `<option value="${esc(r.ID)}" ${f.ret === r.ID ? 'selected' : ''}>${esc(r.Name)}</option>`).join('')}
+          </select></div>
+      </div>
+      <div class="row end" style="margin-top:10px;margin-bottom:10px">
+        <button class="btn ghost sm" id="dClear">Clear filters</button>
+      </div>
+      <div id="dataList"></div>
+    </div>
+  `;
+
+  $$('#dataMSeg button').forEach(b => b.onclick = () => {
+    APP.dataMasterTab = b.dataset.t;
+    APP.dataMasterPage = 0;
+    APP.dataMasterSearch = '';
+    render();
+  });
+
+  const dmSearch = $('#dmSearch');
+  dmSearch.oninput = () => { APP.dataMasterSearch = dmSearch.value; APP.dataMasterPage = 0; renderDataMasterList(); };
+  $('#dmAdd').onclick = () => openMasterModal(APP.dataMasterTab, null);
+  renderDataMasterList();
+
+  $('#dFrom').onchange = e => { f.from = e.target.value; f.page = 0; renderDataList(); };
+  $('#dTo').onchange   = e => { f.to   = e.target.value; f.page = 0; renderDataList(); };
+  $('#dDist').onchange = e => { f.dist = e.target.value; f.page = 0; renderDataList(); };
+  $('#dDse').onchange  = e => { f.dse  = e.target.value; f.page = 0; renderDataList(); };
+  $('#dRet').onchange  = e => { f.ret  = e.target.value; f.page = 0; renderDataList(); };
+  $('#dClear').onclick = () => {
+    APP.dataFilter = { from: '', to: '', dist: '', dse: '', ret: '', page: 0 };
+    render();
+  };
+
+  renderDataList();
+}
+
+function renderDataMasterList() {
+  const box = $('#dmList');
+  if (!box) return;
+  const tab = APP.dataMasterTab;
+  const q = APP.dataMasterSearch.toLowerCase();
+  const pageSize = 25;
+
+  let rows = [];
+  if (tab === 'dist') rows = APP.data.distributors.filter(d => !q || (d.Name || '').toLowerCase().includes(q));
+  if (tab === 'dse')  rows = APP.data.dse.filter(d => !q || (d.Name || '').toLowerCase().includes(q));
+  if (tab === 'ret')  rows = APP.data.retailers.filter(d => !q || (d.Name || '').toLowerCase().includes(q));
+
+  const total = rows.length;
+  const maxPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  APP.dataMasterPage = Math.min(APP.dataMasterPage, maxPage);
+  const page = APP.dataMasterPage;
+  const paged = rows.slice(page * pageSize, page * pageSize + pageSize);
+
+  if (!total) { box.innerHTML = `<div class="empty"><span class="ic">📭</span>No records found.</div>`; return; }
+
+  if (tab === 'dist') {
+    box.innerHTML = `<div class="tablewrap"><table class="grid" style="min-width:640px">
+      <thead><tr><th class="sticky">ID</th><th>Name</th><th>Mobile</th><th>Place</th><th>Status</th><th></th></tr></thead>
+      <tbody>${paged.map(r => `<tr>
+        <td class="sticky">${esc(r.ID)}</td><td>${esc(r.Name)}</td>
+        <td>${esc(r.Mobile || '')}</td><td>${esc(r.Place || '')}</td>
+        <td>${r.Active === 'N' ? '<span class="badge r">Inactive</span>' : '<span class="badge g">Active</span>'}</td>
+        <td><button class="btn sm ghost ed-master" data-id="${esc(r.ID)}">Edit</button>
+            <button class="btn sm danger dl-master" data-id="${esc(r.ID)}">Del</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (tab === 'dse') {
+    box.innerHTML = `<div class="tablewrap"><table class="grid" style="min-width:720px">
+      <thead><tr><th class="sticky">ID</th><th>Name</th><th>Mobile</th><th>Area</th><th>Distributor</th><th>Status</th><th></th></tr></thead>
+      <tbody>${paged.map(r => `<tr>
+        <td class="sticky">${esc(r.ID)}</td><td>${esc(r.Name)}</td>
+        <td>${esc(r.Mobile || '')}</td><td>${esc(r.Area || '')}</td>
+        <td>${esc(distName(r.DistributorID) || r.DistributorID)}</td>
+        <td>${r.Active === 'N' ? '<span class="badge r">Inactive</span>' : '<span class="badge g">Active</span>'}</td>
+        <td><button class="btn sm ghost ed-master" data-id="${esc(r.ID)}">Edit</button>
+            <button class="btn sm danger dl-master" data-id="${esc(r.ID)}">Del</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } else {
+    box.innerHTML = `<div class="tablewrap"><table class="grid" style="min-width:860px">
+      <thead><tr><th class="sticky">ID</th><th>Name</th><th>Mobile</th><th>Place</th><th>DSE</th><th>Distributor</th><th>Remarks</th><th></th></tr></thead>
+      <tbody>${paged.map(r => `<tr>
+        <td class="sticky">${esc(r.ID)}</td><td>${esc(r.Name)}</td>
+        <td>${esc(r.Mobile || '')}</td><td>${esc(r.Place || '')}</td>
+        <td>${esc(dseName(r.DSEID) || r.DSEID)}</td>
+        <td>${esc(distName(r.DistributorID) || r.DistributorID)}</td>
+        <td>${esc(r.Remarks || '')}</td>
+        <td><button class="btn sm ghost ed-master" data-id="${esc(r.ID)}">Edit</button>
+            <button class="btn sm danger dl-master" data-id="${esc(r.ID)}">Del</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  box.innerHTML += `<div class="pager">
+    <button class="btn sm ghost" id="dmPrev" ${page <= 0 ? 'disabled' : ''}>‹ Prev</button>
+    <span>Page ${page + 1} of ${maxPage + 1} · ${total} records</span>
+    <button class="btn sm ghost" id="dmNext" ${page >= maxPage ? 'disabled' : ''}>Next ›</button>
+  </div>`;
+
+  $$('.ed-master', box).forEach(b => b.onclick = () => {
+    const arr = tab === 'dist' ? APP.data.distributors : tab === 'dse' ? APP.data.dse : APP.data.retailers;
+    const rec = arr.find(x => String(x.ID) === b.dataset.id);
+    openMasterModal(tab, rec);
+  });
+  $$('.dl-master', box).forEach(b => b.onclick = async () => {
+    if (!confirm('Delete this record? Historical entries will keep the old ID.')) return;
+    const action = tab === 'dist' ? 'deleteDistributor' : tab === 'dse' ? 'deleteDSE' : 'deleteRetailer';
+    try {
+      await apiCall(action, { id: b.dataset.id });
+      const arr = tab === 'dist' ? APP.data.distributors : tab === 'dse' ? APP.data.dse : APP.data.retailers;
+      const i = arr.findIndex(x => String(x.ID) === b.dataset.id);
+      if (i >= 0) arr.splice(i, 1);
+      toast('Deleted'); renderDataMasterList();
+    } catch (err) { toast(err.message, 'bad'); }
+  });
+  const pv = $('#dmPrev'), nx = $('#dmNext');
+  if (pv) pv.onclick = () => { APP.dataMasterPage--; renderDataMasterList(); };
+  if (nx) nx.onclick = () => { APP.dataMasterPage++; renderDataMasterList(); };
+}
+
+function dataRows() {
+  const f = APP.dataFilter;
+  let rows = [...APP.data.entries];
+  if (f.from) rows = rows.filter(e => (e.Date || '') >= f.from);
+  if (f.to)   rows = rows.filter(e => (e.Date || '') <= f.to);
+  if (f.dist) rows = rows.filter(e => e.DistributorID === f.dist);
+  if (f.dse)  rows = rows.filter(e => e.DSEID === f.dse);
+  if (f.ret)  rows = rows.filter(e => e.RetailerID === f.ret);
+  rows.sort((a, b) => (b.Date || '').localeCompare(a.Date || '') || String(b.EntryID).localeCompare(String(a.EntryID)));
+  return rows;
+}
+
+function renderDataList() {
+  const box = $('#dataList');
+  if (!box) return;
+  const all = dataRows();
+  const pageSize = 50;
+  const maxPage = Math.max(0, Math.ceil(all.length / pageSize) - 1);
+  if (APP.dataFilter.page > maxPage) APP.dataFilter.page = maxPage;
+  const page = APP.dataFilter.page;
+  const rows = all.slice(page * pageSize, page * pageSize + pageSize);
+
+  if (!all.length) {
+    box.innerHTML = `<div class="empty"><span class="ic">📭</span>No entries match these filters.</div>`;
+    return;
+  }
+
+  box.innerHTML = `<div class="tablewrap"><table class="grid" style="min-width:920px">
+    <thead><tr>
+      <th class="sticky">Date</th>
+      <th>Distributor</th><th>DSE</th><th>Retailer</th>
+      <th>FG</th><th>RMNP</th><th>TG</th><th>DOA</th>
+      <th>Remarks</th><th></th>
+    </tr></thead>
+    <tbody>
+      ${rows.map(e => `<tr>
+        <td class="sticky">${esc(e.Date)}</td>
+        <td>${esc(distName(e.DistributorID) || e.DistributorID)}</td>
+        <td>${esc(dseName(e.DSEID) || e.DSEID)}</td>
+        <td>${esc(retName(e.RetailerID) || e.RetailerID)}</td>
+        <td class="num">${fmt(e.FG)}</td>
+        <td class="num">${fmt(e.RMNP)}</td>
+        <td class="num"><b>${fmt(e.TG)}</b></td>
+        <td class="num">${e.DOA ? '<span class="badge g">1</span>' : '<span class="badge">0</span>'}</td>
+        <td>${esc(e.Remarks || '')}</td>
+        <td>
+          <button class="btn sm ghost ed-entry" data-id="${esc(e.EntryID)}">Edit</button>
+          <button class="btn sm danger del-entry" data-id="${esc(e.EntryID)}">Del</button>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table></div>
+  <div class="pager">
+    <button class="btn sm ghost" id="dPrev" ${page <= 0 ? 'disabled' : ''}>‹ Prev</button>
+    <span>Page ${page + 1} of ${maxPage + 1} · ${all.length} records</span>
+    <button class="btn sm ghost" id="dNext" ${page >= maxPage ? 'disabled' : ''}>Next ›</button>
+  </div>`;
+
+  $$('.ed-entry', box).forEach(b => b.onclick = () => {
+    const rec = APP.data.entries.find(x => String(x.EntryID) === b.dataset.id);
+    if (rec) openEntryModal(rec);
+  });
+  $$('.del-entry', box).forEach(b => b.onclick = async () => {
+    if (!confirm('Delete this entry?')) return;
+    try {
+      await apiCall('deleteEntry', { id: b.dataset.id });
+      APP.data.entries = APP.data.entries.filter(x => String(x.EntryID) !== String(b.dataset.id));
+      toast('Entry deleted');
+      renderDataList();
+    } catch (err) { toast(err.message, 'bad'); }
+  });
+
+  const pv = $('#dPrev'), nx = $('#dNext');
+  if (pv) pv.onclick = () => { APP.dataFilter.page--; renderDataList(); };
+  if (nx) nx.onclick = () => { APP.dataFilter.page++; renderDataList(); };
+}
+
+function openEntryModal(rec) {
+  const dists = APP.data.distributors.filter(d => d.Active !== 'N');
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal">
+    <h3>Edit Entry</h3>
+    <div class="form-grid">
+      <div class="fld"><label>Date</label><input type="date" id="fDate" value="${esc(rec.Date || '')}"></div>
+      <div class="fld"><label>Distributor</label><select id="fDist">
+        ${dists.map(d => `<option value="${esc(d.ID)}" ${String(rec.DistributorID) === String(d.ID) ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+      </select></div>
+      <div class="fld"><label>DSE</label><select id="fDse"></select></div>
+      <div class="fld"><label>Retailer</label><select id="fRet"></select></div>
+      <div class="fld"><label>FG</label><input type="number" id="fFG" step="any" value="${num(rec.FG) || ''}"></div>
+      <div class="fld"><label>RMNP</label><input type="number" id="fRMNP" step="any" value="${num(rec.RMNP) || ''}"></div>
+      <label class="chk"><input type="checkbox" id="fDOA" ${rec.DOA ? 'checked' : ''}><span>DOA</span></label>
+      <div class="fld"><label>Remarks</label><input type="text" id="fRemarks" value="${esc(rec.Remarks || '')}"></div>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" id="mCancel">Cancel</button>
+      <button class="btn" id="mSave">Save</button>
+    </div>
+  </div>`;
+  document.body.appendChild(bg);
+
+  const close = () => bg.remove();
+  bg.onclick = e => { if (e.target === bg) close(); };
+  $('#mCancel', bg).onclick = close;
+
+  const fDist = $('#fDist', bg), fDse = $('#fDse', bg), fRet = $('#fRet', bg);
+
+  function fillDse(keep) {
+    const did = fDist.value;
+    const list = APP.data.dse.filter(d => d.Active !== 'N' && (!did || d.DistributorID === did));
+    fDse.innerHTML = list.map(d => `<option value="${esc(d.ID)}" ${String(d.ID) === String(keep) ? 'selected' : ''}>${esc(d.Name)}</option>`).join('');
+    if (keep && !list.some(d => String(d.ID) === String(keep))) {
+      const d = APP.data.dse.find(x => String(x.ID) === String(keep));
+      if (d) fDse.innerHTML += `<option value="${esc(d.ID)}" selected>${esc(d.Name)}</option>`;
+    }
+    fillRet(rec.RetailerID);
+  }
+  function fillRet(keep) {
+    const did = fDist.value, sid = fDse.value;
+    const list = APP.data.retailers.filter(r => r.Active !== 'N' && (!did || r.DistributorID === did) && (!sid || r.DSEID === sid));
+    fRet.innerHTML = list.map(r => `<option value="${esc(r.ID)}" ${String(r.ID) === String(keep) ? 'selected' : ''}>${esc(r.Name)}</option>`).join('');
+    if (keep && !list.some(r => String(r.ID) === String(keep))) {
+      const r = APP.data.retailers.find(x => String(x.ID) === String(keep));
+      if (r) fRet.innerHTML += `<option value="${esc(r.ID)}" selected>${esc(r.Name)}</option>`;
+    }
+  }
+
+  fDist.onchange = () => fillDse('');
+  fDse.onchange = () => fillRet('');
+  fillDse(rec.DSEID);
+
+  $('#mSave', bg).onclick = async () => {
+    const updated = {
+      ...rec,
+      Date: $('#fDate', bg).value,
+      DistributorID: fDist.value,
+      DSEID: fDse.value,
+      RetailerID: fRet.value,
+      FG: num($('#fFG', bg).value),
+      RMNP: num($('#fRMNP', bg).value),
+      DOA: $('#fDOA', bg).checked ? 1 : 0,
+      Remarks: $('#fRemarks', bg).value
+    };
+    updated.TG = updated.FG + updated.RMNP;
+    if (!updated.Date) return toast('Select a date', 'bad');
+    if (!updated.RetailerID) return toast('Select a retailer', 'bad');
+    try {
+      await apiCall('saveEntry', { record: updated });
+      const i = APP.data.entries.findIndex(x => String(x.EntryID) === String(rec.EntryID));
+      if (i >= 0) APP.data.entries[i] = updated;
+      toast('Entry updated');
+      close();
+      renderDataList();
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+}
+
+/* =====================================================================
+   SETTINGS = Connection + About (screenshot layout)
+   ===================================================================== */
+function renderSettings(main) {
+  const tab = APP.setTab;
+  main.innerHTML = `
+    ${pageHead('Settings')}
+    <div class="card">
+      <div class="seg" id="setSeg">
+        <button data-t="conn" class="${tab === 'conn' ? 'on' : ''}">Connection</button>
+        <button data-t="about" class="${tab === 'about' ? 'on' : ''}">About</button>
+      </div>
+      <div id="setBody"></div>
+    </div>
+  `;
+  $$('#setSeg button').forEach(b => b.onclick = () => { APP.setTab = b.dataset.t; render(); });
+
+  const body = $('#setBody');
+  if (tab === 'conn') renderConnTab(body);
+  if (tab === 'about') renderAboutTab(body);
+}
+
+function renderConnTab(body) {
+  body.innerHTML = `
+    <div class="fld">
+      <label>Apps Script Web App URL (ends with /exec)</label>
+      <input type="url" id="sApi" placeholder="https://script.google.com/macros/s/....../exec" value="${esc(APP.api)}">
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="sSave">Save & Connect</button>
+      <button class="btn ghost" id="sTest">Test Connection</button>
+    </div>
+    <div class="muted" style="font-size:11.5px;margin-top:12px">
+      First time? Open the <b>About</b> tab, copy the webscript, paste it into your Google Sheet
+      (Extensions → Apps Script), run <code>setup()</code>, deploy as Web App, then paste the URL above.
+    </div>
+  `;
+  $('#sSave').onclick = () => {
+    const v = $('#sApi').value.trim();
+    if (!v) return toast('Enter a URL', 'bad');
+    APP.api = v; localStorage.setItem('sim.api', v);
+    toast('Saved — connecting…'); loadAll();
+  };
+  $('#sTest').onclick = async () => {
+    const v = $('#sApi').value.trim();
+    if (!v) return toast('Enter a URL', 'bad');
+    const old = APP.api; APP.api = v;
+    try { await apiCall('ping'); toast('Connection OK ✓'); }
+    catch (err) { toast('Failed: ' + err.message, 'bad'); }
+    finally { APP.api = old; }
+  };
+}
+
+function renderAboutTab(body) {
+  const code = document.getElementById('webscript')?.textContent || '';
+  body.innerHTML = `
+    <!-- Data & Sync -->
+    <div class="sync-section">
+      <h3>Data &amp; Sync</h3>
+
+      <div class="sync-row">
+        <div class="sync-ic">☁️</div>
+        <div class="sync-info">
+          <b>Google Sheet Sync</b>
+          <span>Paste your Web App URL below</span>
+        </div>
+        <button class="btn-pill" id="btnReadme">Readme</button>
+        <div class="sync-url-row">
+          <input type="url" id="sApiInline" placeholder="https://script.google.com/macros/s/....../exec" value="${esc(APP.api)}">
+          <button class="btn sync" id="btnSyncInline">Sync</button>
+        </div>
+      </div>
+
+      <div class="sync-row">
+        <div class="sync-ic">🔄</div>
+        <div class="sync-info">
+          <b>Backup &amp; Restore</b>
+          <span>Save or load JSON data</span>
+        </div>
+        <div class="row" style="margin-left:auto">
+          <button class="btn-pill" id="btnBackup">Backup</button>
+          <button class="btn-pill" id="btnRestore">Restore</button>
+          <input type="file" id="restoreFile" accept="application/json" style="display:none">
+        </div>
+      </div>
+
+      <div class="sync-row">
+        <div class="sync-ic">📥</div>
+        <div class="sync-info">
+          <b>Export Data</b>
+          <span>Download your transactions</span>
+        </div>
+        <div class="export-btns" style="margin-left:auto">
+          <button class="btn-pill" id="btnExpCSV">CSV</button>
+          <button class="btn-pill" id="btnExpXLSX">XLSX</button>
+          <button class="btn-pill" id="btnExpPDF">PDF</button>
+        </div>
+      </div>
+
+      <div class="sync-row">
+        <div class="sync-ic red">🗑️</div>
+        <div class="sync-info">
+          <b>Clear all data</b>
+          <span>This cannot be undone</span>
+        </div>
+        <button class="btn danger-soft" id="btnResetData" style="margin-left:auto">Reset</button>
+      </div>
+    </div>
+
+    <!-- Developer & Support -->
+    <div class="sync-section">
+      <h3>Developer &amp; Support</h3>
+
+      <div class="sync-row">
+        <div class="sync-ic">💻</div>
+        <div class="sync-info">
+          <b>Created by Abdu Ramshad</b>
+          <span>Check out my portfolio and other projects.</span>
+        </div>
+        <a class="btn-pill" href="https://abduramshad.github.io/armk/" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">Visit Portfolio</a>
+      </div>
+
+      <div class="sync-row">
+        <div class="sync-ic green">✉️</div>
+        <div class="sync-info">
+          <b>Feedback &amp; Suggestions</b>
+          <span>Have an idea? Let me know!</span>
+        </div>
+        <a class="btn-pill" href="mailto:armkvnbwebsite@gmail.com" style="margin-left:auto;text-decoration:none">Email Me</a>
+      </div>
+
+      <div style="margin-top:14px">
+        <button class="btn coffee" id="btnCoffee">☕ Buy me a coffee</button>
+      </div>
+    </div>
+
+    <!-- Webscript preview -->
+    <div class="sync-section">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">Apps Script (Backend)</h3>
+        <button class="btn" id="btnCopyScript" style="padding:7px 14px;font-size:12px">📋 Copy Web Script</button>
+      </div>
+      <pre class="code" id="scriptView">${esc(code)}</pre>
+      <div class="muted" style="font-size:11.5px;margin-top:8px">
+        Paste into <b>Extensions → Apps Script</b>, run <b>setup()</b> once, then
+        <b>Deploy → New deployment → Web app</b> (Execute as: Me, Who has access: Anyone).
+      </div>
+    </div>
+  `;
+
+  $('#btnSyncInline').onclick = () => {
+    const v = $('#sApiInline').value.trim();
+    if (!v) return toast('Enter a URL', 'bad');
+    APP.api = v; localStorage.setItem('sim.api', v);
+    toast('Syncing…'); loadAll();
+  };
+
+  $('#btnReadme').onclick = () => {
+    openModal(`<h3>Google Sheet Sync — Readme</h3>
+      <ol style="font-size:13px;line-height:1.7;padding-left:18px;margin:0">
+        <li>Open your Google Sheet → <b>Extensions → Apps Script</b>.</li>
+        <li>Click <b>Copy Web Script</b> below and paste it there.</li>
+        <li>Run <b>setup()</b> once to create sheets.</li>
+        <li><b>Deploy → New deployment → Web app</b> (Execute as: Me, Access: Anyone).</li>
+        <li>Copy the <code>/exec</code> URL and paste it in the box, then click <b>Sync</b>.</li>
+      </ol>
+      <div class="acts"><button class="btn" onclick="this.closest('.modal-bg').remove()">Got it</button></div>`);
+  };
+
+  $('#btnBackup').onclick = () => {
+    const blob = new Blob([JSON.stringify(APP.data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tsm-tracker-backup-${iso(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Backup downloaded');
+  };
+
+  $('#btnRestore').onclick = () => $('#restoreFile').click();
+  $('#restoreFile').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+        APP.data = {
+          distributors: parsed.distributors || [],
+          dse: parsed.dse || [],
+          retailers: parsed.retailers || [],
+          targets: parsed.targets || [],
+          entries: parsed.entries || []
+        };
+        localStorage.setItem('sim.cache', JSON.stringify(APP.data));
+        toast('Data restored from backup');
+        render();
+      } catch (err) {
+        toast('Restore failed: ' + err.message, 'bad');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  $('#btnExpCSV').onclick = () => exportData('csv');
+  $('#btnExpXLSX').onclick = () => exportData('xlsx');
+  $('#btnExpPDF').onclick = () => exportData('pdf');
+
+  $('#btnResetData').onclick = () => {
+    if (!confirm('Clear all local data? This cannot be undone.')) return;
+    APP.data = { distributors: [], dse: [], retailers: [], targets: [], entries: [] };
+    localStorage.removeItem('sim.cache');
+    toast('Local data cleared');
+    render();
+  };
+
+  $('#btnCopyScript').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('Webscript copied to clipboard');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast('Webscript copied'); }
+      catch (e2) { toast('Copy failed — select manually', 'bad'); }
+      ta.remove();
+    }
+  };
+
+  $('#btnCoffee').onclick = openCoffeeModal;
+}
+
+/* ---------- export helpers ---------- */
+function exportData(type) {
+  const rows = APP.data.entries;
+  if (!rows.length) return toast('No entries to export', 'bad');
+
+  const data = rows.map(e => ({
+    Date: e.Date,
+    Distributor: distName(e.DistributorID) || e.DistributorID,
+    DSE: dseName(e.DSEID) || e.DSEID,
+    Retailer: retName(e.RetailerID) || e.RetailerID,
+    FG: num(e.FG),
+    RMNP: num(e.RMNP),
+    TG: num(e.TG),
+    DOA: num(e.DOA),
+    Remarks: e.Remarks || ''
+  }));
+
+  if (type === 'csv') {
+    const headers = Object.keys(data[0]);
+    const csv = [headers.join(',')].concat(
+      data.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+    ).join('\n');
+    downloadBlob(csv, `tsm-data-${iso(new Date())}.csv`, 'text/csv;charset=utf-8;');
+    toast('CSV exported');
+  } else if (type === 'xlsx') {
+    const headers = Object.keys(data[0]);
+    const html = `<html><head><meta charset="UTF-8"></head><body><table border="1">
+      <thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${data.map(r => `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></body></html>`;
+    downloadBlob(html, `tsm-data-${iso(new Date())}.xls`, 'application/vnd.ms-excel');
+    toast('Excel file exported');
+  } else if (type === 'pdf') {
+    const win = window.open('', '_blank');
+    if (!win) return toast('Allow popups to export PDF', 'bad');
+    const headers = Object.keys(data[0]);
+    win.document.write(`<html><head><title>TSM Daily Tracker Report</title>
+      <style>body{font-family:Arial,sans-serif;padding:20px}
+      table{border-collapse:collapse;width:100%;font-size:11px}
+      th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}
+      th{background:#0b4f6c;color:#fff}
+      h1{font-size:18px;margin-bottom:4px}</style></head><body>
+      <h1>TSM Daily Tracker — Data Export</h1>
+      <p style="font-size:12px;color:#555">Generated: ${new Date().toLocaleString()}</p>
+      <table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${data.map(r => `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+  }
+}
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---------- modal helper ---------- */
+function openModal(html) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal">${html}</div>`;
+  document.body.appendChild(bg);
+  bg.onclick = e => { if (e.target === bg) bg.remove(); };
+  return bg;
+}
+
+/* ---------- Buy me a coffee / UPI QR modal ---------- */
+function openCoffeeModal() {
+  const UPI_ID = 'armkvnb@ptyes';
+  const UPI_NAME = 'Abdu Ramshad';
+  let amount = 50;
+
+  const bg = openModal(`
+    <h3>☕ Buy me a coffee</h3>
+    <p class="muted" style="font-size:12px;margin-top:0">Choose or enter an amount. UPI ID: <b>${UPI_ID}</b></p>
+    <div class="upi-presets" id="upiPresets">
+      ${[50, 100, 200, 500].map(a => `<button data-a="${a}" class="${a === 50 ? 'on' : ''}">₹${a}</button>`).join('')}
+    </div>
+    <div class="fld">
+      <label>Custom Amount (₹)</label>
+      <input type="number" id="upiAmt" min="1" step="1" value="50" placeholder="Enter amount">
+    </div>
+    <div class="upi-qr-box">
+      <img id="upiQr" alt="UPI QR Code">
+      <small id="upiQrLabel">Scan with any UPI app</small>
+    </div>
+    <div class="row" style="gap:8px">
+      <button class="btn ghost" id="upiCancel" style="flex:1">Cancel</button>
+      <button class="btn coffee" id="upiPay" style="flex:1;padding:10px">Pay Now</button>
+    </div>
+  `);
+
+  const qrImg = $('#upiQr', bg);
+  const amtInp = $('#upiAmt', bg);
+  const payBtn = $('#upiPay', bg);
+
+  function buildUpiUri(amt) {
+    const params = new URLSearchParams({
+      pa: UPI_ID,
+      pn: UPI_NAME,
+      cu: 'INR'
+    });
+    if (amt > 0) params.set('am', String(amt));
+    return `upi://pay?${params.toString()}`;
+  }
+
+  function refreshQr() {
+    const a = Math.max(0, num(amtInp.value));
+    amount = a;
+    const uri = buildUpiUri(a);
+    // Use free QR API; fallback to qrserver
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(uri)}`;
+    $('#upiQrLabel', bg).textContent = a > 0
+      ? `Pay ₹${a} to ${UPI_ID}`
+      : `Pay any amount to ${UPI_ID}`;
+  }
+
+  $$('#upiPresets button', bg).forEach(b => b.onclick = () => {
+    $$('#upiPresets button', bg).forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    amtInp.value = b.dataset.a;
+    refreshQr();
+  });
+
+  amtInp.oninput = () => {
+    $$('#upiPresets button', bg).forEach(x => x.classList.remove('on'));
+    refreshQr();
+  };
+
+  payBtn.onclick = () => {
+    const a = Math.max(0, num(amtInp.value));
+    const uri = buildUpiUri(a);
+    window.location.href = uri;
+  };
+
+  $('#upiCancel', bg).onclick = () => bg.remove();
+  refreshQr();
+}
+
+/* ---------- master modal ---------- */
+function openMasterModal(tab, rec) {
+  const isEdit = !!rec;
+  const title = `${isEdit ? 'Edit' : 'Add'} ${tab === 'dist' ? 'Distributor' : tab === 'dse' ? 'DSE' : 'Retailer'}`;
+  let fields = '';
+
+  if (tab === 'dist') {
+    fields = `
+      <div class="fld"><label>Name</label><input id="fName" value="${esc(rec?.Name || '')}"></div>
+      <div class="fld"><label>Mobile Number</label><input id="fMobile" value="${esc(rec?.Mobile || '')}"></div>
+      <div class="fld"><label>Place</label><input id="fPlace" value="${esc(rec?.Place || '')}"></div>
+      <div class="fld"><label>Active</label>
+        <select id="fActive"><option value="Y" ${rec?.Active !== 'N' ? 'selected' : ''}>Yes</option>
+        <option value="N" ${rec?.Active === 'N' ? 'selected' : ''}>No</option></select></div>`;
+  } else if (tab === 'dse') {
+    const dists = APP.data.distributors.filter(d => d.Active !== 'N');
+    fields = `
+      <div class="fld"><label>Name</label><input id="fName" value="${esc(rec?.Name || '')}"></div>
+      <div class="fld"><label>Mobile Number</label><input id="fMobile" value="${esc(rec?.Mobile || '')}"></div>
+      <div class="fld"><label>Area</label><input id="fArea" value="${esc(rec?.Area || '')}"></div>
+      <div class="fld"><label>Assign to Distributor</label><select id="fDist">
+        ${dists.map(d => `<option value="${esc(d.ID)}" ${String(rec?.DistributorID) === String(d.ID) ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+      </select></div>
+      <div class="fld"><label>Active</label>
+        <select id="fActive"><option value="Y" ${rec?.Active !== 'N' ? 'selected' : ''}>Yes</option>
+        <option value="N" ${rec?.Active === 'N' ? 'selected' : ''}>No</option></select></div>`;
+  } else {
+    const dists = APP.data.distributors.filter(d => d.Active !== 'N');
+    const dses = APP.data.dse.filter(d => d.Active !== 'N');
+    fields = `
+      <div class="fld"><label>Name</label><input id="fName" value="${esc(rec?.Name || '')}"></div>
+      <div class="fld"><label>Mobile Number</label><input id="fMobile" value="${esc(rec?.Mobile || '')}"></div>
+      <div class="fld"><label>Place</label><input id="fPlace" value="${esc(rec?.Place || '')}"></div>
+      <div class="fld"><label>Assign to Distributor</label><select id="fDist">
+        ${dists.map(d => `<option value="${esc(d.ID)}" ${String(rec?.DistributorID) === String(d.ID) ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+      </select></div>
+      <div class="fld"><label>Assign to DSE</label><select id="fDse">
+        ${dses.map(d => `<option value="${esc(d.ID)}" ${String(rec?.DSEID) === String(d.ID) ? 'selected' : ''}>${esc(d.Name)}</option>`).join('')}
+      </select></div>
+      <div class="fld"><label>Remarks</label><input id="fRemarks" value="${esc(rec?.Remarks || '')}"></div>
+      <div class="fld"><label>Active</label>
+        <select id="fActive"><option value="Y" ${rec?.Active !== 'N' ? 'selected' : ''}>Yes</option>
+        <option value="N" ${rec?.Active === 'N' ? 'selected' : ''}>No</option></select></div>`;
+  }
+
+  const bg = openModal(`
+    <h3>${esc(title)}</h3>
+    <div class="form-grid">${fields}</div>
+    <div class="acts">
+      <button class="btn ghost" id="mCancel">Cancel</button>
+      <button class="btn" id="mSave">Save</button>
+    </div>
+  `);
+
+  $('#mCancel', bg).onclick = () => bg.remove();
+  $('#mSave', bg).onclick = async () => {
+    const name = $('#fName', bg).value.trim();
+    if (!name) return toast('Name is required', 'bad');
+    const record = {
+      ...(rec || {}),
+      Name: name,
+      Mobile: $('#fMobile', bg).value.trim(),
+      Active: $('#fActive', bg).value
+    };
+    if (tab === 'dist') record.Place = $('#fPlace', bg).value.trim();
+    if (tab === 'dse') {
+      record.Area = $('#fArea', bg).value.trim();
+      record.DistributorID = $('#fDist', bg).value;
+    }
+    if (tab === 'ret') {
+      record.Place = $('#fPlace', bg).value.trim();
+      record.DistributorID = $('#fDist', bg).value;
+      record.DSEID = $('#fDse', bg).value;
+      record.Remarks = $('#fRemarks', bg).value.trim();
+    }
+    const action = tab === 'dist' ? 'saveDistributor' : tab === 'dse' ? 'saveDSE' : 'saveRetailer';
+    try {
+      const saved = await apiCall(action, { record });
+      const arr = tab === 'dist' ? APP.data.distributors : tab === 'dse' ? APP.data.dse : APP.data.retailers;
+      const i = arr.findIndex(x => String(x.ID) === String(saved.ID));
+      if (i >= 0) arr[i] = { ...arr[i], ...saved };
+      else arr.push(saved);
+      toast('Saved'); bg.remove(); renderDataMasterList();
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+window.__deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  window.__deferredPrompt = e;
+});
+
+function boot() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  window.addEventListener('online',  () => { APP.online = true; });
+  window.addEventListener('offline', () => { APP.online = false; });
+
+  $$('#nav button').forEach(b => b.onclick = () => { APP.view = b.dataset.v; render(); });
+  $('#btnTheme').onclick = toggleTheme;
+  $('#btnSettings').onclick = () => { APP.view = 'settings'; APP.setTab = 'conn'; render(); };
+  $('#btnRefresh').onclick = () => {
+    if (!APP.api) return toast('Set the API URL first', 'bad');
+    loadAll();
+  };
+
+  applyTheme(APP.theme);
+  render();
+  if (APP.api) loadAll(true);
+  else { APP.view = 'settings'; render(); }
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
